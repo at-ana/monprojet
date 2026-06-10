@@ -1,51 +1,77 @@
 # Employee Management System
 
-This is a Django REST API backend with a React frontend application for managing employees, attendance, leaves, and payroll.
+<div align="center">
+  <p><strong>Full-Stack HR Platform for Employees, Attendance, Leaves & Payroll</strong></p>
 
-## Prerequisites
+  [![Django](https://img.shields.io/badge/Django-REST%20Framework-092E20?logo=django)](https://www.djangoproject.com/)
+  [![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react)](https://reactjs.org/)
+  [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python)](https://www.python.org/)
+  [![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql)](https://www.mysql.com/)
+</div>
 
-- Python 3.12 (or compatible version)
-- Node.js and npm
-- MySQL database server
+## 🎯 Overview
 
-## Project Structure
+**Employee Management System** is a full-stack HR application that centralizes employee records, attendance tracking, leave management, and payroll — all accessible through a clean React interface backed by a Django REST API.
 
-- **Backend**: Django REST Framework (in root directory)
-- **Frontend**: React with Vite (in `frontend/` directory)
+---
 
-## Setup Instructions
+## 🏗️ Architecture
 
-### 1. Backend Setup (Django)
+### Backend Stack
+| Technology | Role |
+|---|---|
+| Django + Django REST Framework | API server, ORM, admin interface |
+| MySQL | Primary database |
+| Python 3.12 | Runtime |
 
-#### Activate Virtual Environment
+### Frontend Stack
+| Technology | Role |
+|---|---|
+| React 18 | UI framework |
+| Vite | Dev server & build tool |
+| ESLint | Linting |
 
-On Windows (PowerShell):
-```powershell
-.\venv\Scripts\Activate.ps1
+### Project Layout
+```
+/                   ← Django backend (root)
+├── monprojet/      ← Django settings & URLs
+├── manage.py
+├── requirements.txt
+└── frontend/       ← React + Vite app
+    ├── src/
+    └── package.json
 ```
 
-On Windows (Command Prompt):
-```cmd
-venv\Scripts\activate.bat
-```
+---
 
-On Linux/Mac:
+## ⚙️ Setup
+
+### Prerequisites
+- Python 3.12
+- Node.js + npm
+- MySQL server running
+
+### 1. Backend (Django)
+
+**Activate the virtual environment:**
 ```bash
+# Windows (PowerShell)
+.\venv\Scripts\Activate.ps1
+
+# Windows (CMD)
+venv\Scripts\activate.bat
+
+# Linux / macOS
 source venv/bin/activate
 ```
 
-#### Install Dependencies
-
-If dependencies are not installed:
+**Install dependencies:**
 ```bash
 pip install -r requirements.txt
 ```
 
-#### Database Configuration
-
-The project uses MySQL. Update your database credentials in `monprojet/settings.py` or create a `.env` file in the root directory:
-
-```
+**Configure environment — create a `.env` in the project root:**
+```env
 DB_NAME=your_database_name
 DB_USER=your_mysql_user
 DB_PASSWORD=your_mysql_password
@@ -55,112 +81,85 @@ DJANGO_SECRET_KEY=your_secret_key
 DEBUG=True
 ```
 
-#### Create Database
-
-Make sure MySQL is running and create the database:
+**Create the database and run migrations:**
 ```sql
 CREATE DATABASE your_database_name;
 ```
-
-#### Run Migrations
-
 ```bash
 python manage.py migrate
 ```
 
-#### Create Superuser (Optional)
-
-```bash
-python manage.py createsuperuser
-```
-
-#### Run Django Development Server
-
+**Start the server:**
 ```bash
 python manage.py runserver
+# → http://localhost:8000
 ```
-
-The backend will be available at: `http://localhost:8000`
 
 ---
 
-### 2. Frontend Setup (React)
-
-#### Navigate to Frontend Directory
+### 2. Frontend (React)
 
 ```bash
 cd frontend
-```
-
-#### Install Dependencies
-
-If dependencies are not installed:
-```bash
 npm install
-```
-
-#### Run Development Server
-
-```bash
 npm run dev
+# → http://localhost:5173
 ```
-
-The frontend will be available at: `http://localhost:5173` (Vite default port)
 
 ---
 
-## Running the Complete Application
+## 🚀 Running the Full Application
 
-You need to run both servers simultaneously:
+Open two terminals and run both servers simultaneously.
 
-### Terminal 1 - Backend (Django)
+**Terminal 1 — Backend:**
 ```bash
-# Activate virtual environment (if not already activated)
-.\venv\Scripts\Activate.ps1  # Windows PowerShell
-# or
-venv\Scripts\activate.bat    # Windows CMD
-# or
-source venv/bin/activate     # Linux/Mac
-
-# Run Django server
+source venv/bin/activate   # or Windows equivalent
 python manage.py runserver
 ```
 
-### Terminal 2 - Frontend (React)
+**Terminal 2 — Frontend:**
 ```bash
 cd frontend
 npm run dev
 ```
 
----
-
-## Access the Application
-
-- **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:8000/api/
-- **Django Admin** (if superuser created): http://localhost:8000/admin/
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000/api/ |
+| Django Admin | http://localhost:8000/admin/ |
 
 ---
 
-## Additional Commands
+## 🛠️ Common Commands
 
-### Backend
-- `python manage.py makemigrations` - Create migration files
-- `python manage.py migrate` - Apply database migrations
-- `python manage.py collectstatic` - Collect static files for production
-- `python manage.py createsuperuser` - Create admin user
+**Backend:**
+```bash
+python manage.py makemigrations   # Generate migration files
+python manage.py migrate          # Apply migrations
+python manage.py createsuperuser  # Create admin user
+python manage.py collectstatic    # Collect static files (production)
+```
 
-### Frontend
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint
+**Frontend:**
+```bash
+npm run build     # Production build
+npm run preview   # Preview production build
+npm run lint      # Run ESLint
+```
 
 ---
 
-## Notes
+## 🛡️ Notes
 
-- Make sure MySQL is running before starting the Django server
-- CORS is configured to allow requests from `localhost:5173` and `localhost:3000`
-- The frontend API is configured to connect to `http://localhost:8000/api/`
-- Check `monprojet/settings.py` for additional configuration options
+- ✅ MySQL must be running before starting the Django server
+- ✅ CORS is pre-configured for `localhost:5173` and `localhost:3000`
+- ✅ The frontend points to `http://localhost:8000/api/` by default
+- ✅ Additional settings available in `monprojet/settings.py`
 
+---
+
+## 📄 License
+
+Ce projet est développé à des fins éducatives dans le cadre de la Licence Génie Logiciel - Faculté des sciences et techniques Errachidia.
