@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -18,8 +18,9 @@ import GestionCongesAdmin from "./pages/GestionCongesAdmin";
 import IndicateursGlobaux from "./pages/IndicateursGlobaux";
 import DashboardEmploye from "./pages/DashboardEmploye";
 import "./App.css";
-import Navbar from "./components/Navbar";
-import "./Navbar.css";
+import AppShell from "./components/AppShell";
+import { ToastContainer } from "./components/ui";
+
 export default function App() {
   const [user, setUser] = useState(null);
 
@@ -43,49 +44,9 @@ export default function App() {
 
   return (
     <Router>
-      <div className="min-h-screen flex flex-col">
-        <nav className="bg-blue-700 text-white p-4 flex justify-between items-center">
-          <div className="space-x-4">
-            <Link className="hover:underline" to="/">Dashboard</Link>
-
-            {user.role === "admin" && (
-              <>
-                <Link className="hover:underline" to="/employes">Employés</Link>
-                
-                <Link className="hover:underline" to="/presences">Présences</Link>
-                <Link className="hover:underline" to="/absences">Absences</Link>
-                <Link className="hover:underline" to="/justifications">Justifications</Link>
-                <Link className="hover:underline" to="/penalites">Retards</Link>
-                <Link className="hover:underline" to="/notifications">Notifications</Link>
-                <Link to="/statistiques" className="hover:underline">Statistiques</Link>
-                <Link className="hover:underline" to="/indicateurs">Indicateurs</Link>
-                <Link className="hover:underline" to="/gestion-conges">Demandes de congé</Link>
-                <Link className="hover:underline" to="/fiche-paie">Fiches de paie</Link>
-              </>
-            )}
-
-            {user.role === "employe" && (
-              <>
-                <Link className="hover:underline" to="/presences">Ma présence</Link>
-                <Link className="hover:underline" to="/conges">Mes congés</Link>
-                <Link className="hover:underline" to="/justifications">Mes justifications</Link>
-                <Link className="hover:underline" to="/absences">Mes absences</Link>
-                <Link className="hover:underline" to="/profil">Mon profile</Link>
-                <Link className="hover:underline" to="/notifications">Notifications</Link>
-                <Link className="hover:underline" to="/fiche-paie">Ma fiche de paie</Link>
-                
-              </>
-           
-            )}
-          </div>
-          <div>
-            Bonjour, {user.nom} {user.prenom} ({user.role}){" "}
-            <button onClick={logout} className="ml-4 bg-red-600 px-3 py-1 rounded hover:bg-red-700">Déconnexion</button>
-          </div>
-        </nav>
-
-        <main className="flex-grow p-6 bg-gray-50">
-          <Routes>
+      <ToastContainer />
+      <AppShell user={user} onLogout={logout}>
+        <Routes>
             <Route path="/dashboard" element={
   user.role === "employe" 
     ? <DashboardEmploye user={user} /> 
@@ -109,10 +70,10 @@ export default function App() {
             <Route path="/fiche-paie" element={<RequireRole roles={["admin", "employe"]}><FichePaie user={user} /></RequireRole>} />
            
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </AppShell>
     </Router>
   );
 }

@@ -141,11 +141,13 @@ class LoginView(APIView):
                 return Response({'error': 'Compte inactif.'}, status=status.HTTP_403_FORBIDDEN)
 
             refresh = RefreshToken.for_user(user)
+            employe_id = Employe.objects.filter(user=user).values_list('id', flat=True).first()
             return Response({
                 'access': str(refresh.access_token),
                 'refresh': str(refresh),
                 'user': {
                     'id': user.id,
+                    'employe_id': employe_id,
                     'email': user.email,
                     'role': user.role,
                     'nom': user.last_name,
@@ -975,11 +977,13 @@ class AnnonceDeleteView(DestroyAPIView):
 class DashboardView(APIView):
     permission_classes = [IsAuthenticated, IsEmployeOrAdmin]
 
-    def get(self, request, pk):
+    def get(self, request, pk=None):
         user = request.user
 
         # Admin ou RH : il peut voir le dashboard de n'importe quel employé
         if user.role in ['admin', 'rh']:
+            if pk is None:
+                return Response({"error": "Identifiant employé requis."}, status=400)
             try:
                 employe = Employe.objects.get(pk=pk)
             except Employe.DoesNotExist:
@@ -989,7 +993,7 @@ class DashboardView(APIView):
         elif user.role == 'employe':
             try:
                 employe = Employe.objects.get(user=user)
-                if employe.pk != pk:
+                if pk is not None and employe.pk != pk:
                     return Response({"error": "Accès interdit à ce dashboard."}, status=403)
             except Employe.DoesNotExist:
                 return Response({"error": "Employé non trouvé."}, status=404)

@@ -121,7 +121,7 @@ python manage.py runserver
 **Terminal 2 — Frontend:**
 ```bash
 cd frontend
-npm run dev
+npm start
 ```
 
 | Service | URL |
@@ -163,3 +163,13 @@ npm run lint      # Run ESLint
 ## 📄 License
 
 Ce projet est développé à des fins éducatives dans le cadre de la Licence Génie Logiciel - Faculté des sciences et techniques Errachidia.
+
+---
+
+## Enterprise Migration Docs (PFE)
+
+To evolve this monolith into an enterprise architecture step by step, use:
+
+- `docs/architecture/01-target-architecture.md` — target microservices architecture and design principles
+- `docs/architecture/02-migration-roadmap.md` — migration waves and acceptance criteria
+- `docs/architecture/03-wave0-implementation-backlog.md` — actionable Wave 0 implementation backlog

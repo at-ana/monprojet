@@ -244,9 +244,8 @@ class FicheDePaieSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = FicheDePaie
-        fields = ['id', 'mois', 'salaire_brut', 'penalites', 'salaire_net', 'employe_nom']
+        fields = ['id', 'mois', 'mois_formate', 'salaire_brut', 'penalites', 'salaire_net', 'employe_nom']
     
-
     def get_mois_formate(self, obj):
         return obj.mois.strftime('%B %Y')
         

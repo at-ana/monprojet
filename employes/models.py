@@ -84,19 +84,20 @@ class Employe(models.Model):
     def __str__(self):
         return f"{self.nom} {self.prenom}"
 
+    def appliquer_penalite(self, motif, date_cible):
+        penalite = (self.salaire * settings.PENALTY_PERCENTAGE) / 100
+        self.penalite_totale += penalite
+        self.save()
+        Penalite.objects.create(employe=self, montant=penalite, motif=motif, date=timezone.now(), date_cible=date_cible)
 
-def appliquer_penalite(self, motif, date_cible):
-    penalite = (self.salaire * settings.PENALTY_PERCENTAGE) / 100
-    self.penalite_totale += penalite
-    self.save()
-    Penalite.objects.create(employe=self, montant=penalite, motif=motif, date=timezone.now(), date_cible=date_cible)
-
-    send_mail(
-        subject="Pénalité appliquée",
-        message=f"Une pénalité de {penalite} a été appliquée pour : {motif} ({date_cible}).",
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[self.user.email],
-    )
+        if self.user:
+            send_mail(
+                subject="Pénalité appliquée",
+                message=f"Une pénalité de {penalite} a été appliquée pour : {motif} ({date_cible}).",
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[self.user.email],
+                fail_silently=True,
+            )
 
 
 # --------------------------
@@ -134,38 +135,33 @@ class Absence(models.Model):
         on_delete=models.SET_NULL,
         related_name='absences_validées'
     )
+    date_justification = models.DateTimeField(null=True, blank=True)
 
+    def jours_absence(self):
+        return (self.date_fin - self.date_debut).days + 1
 
-date_justification = models.DateTimeField(null=True, blank=True)
+    def appliquer_penalite_si_refusee(self):
+        if not self.penalite_appliquee and (
+                self.statut_justification == 'refuse' or self.type_absence == 'non_justifiee'
+        ):
+            if self.employe.salaire > 0:
+                jours = self.jours_absence()
+                montant_par_jour = self.employe.salaire / 30
+                total_penalite = montant_par_jour * jours
+                self.employe.salaire -= total_penalite
+                self.employe.save()
+                self.penalite_appliquee = True
+                self.save()
 
-
-def jours_absence(self):
-    return (self.date_fin - self.date_debut).days + 1
-
-
-def appliquer_penalite_si_refusee(self):
-    if not self.penalite_appliquee and (
-            self.statut_justification == 'refuse' or self.type_absence == 'non_justifiee'
-    ):
-        if self.employe.salaire > 0:
-            jours = self.jours_absence()
-            montant_par_jour = self.employe.salaire / 30
-            total_penalite = montant_par_jour * jours
-            self.employe.salaire -= total_penalite
-            self.employe.save()
-            self.penalite_appliquee = True
-            self.save()
-
-
-def verifier_delai_justificatif(self):
-    # Si pas de justificatif 3 jours après date_debut et toujours en attente, applique pénalité
-    if self.statut_justification == 'en_attente':
-        limite = self.date_debut + timedelta(days=3)
-        if date.today() > limite:
-            self.type_absence = 'non_justifiee'
-            self.statut_justification = 'refuse'
-            self.appliquer_penalite_si_refusee()
-            self.save()
+    def verifier_delai_justificatif(self):
+        # Si pas de justificatif 3 jours après date_debut et toujours en attente, applique pénalité
+        if self.statut_justification == 'en_attente':
+            limite = self.date_debut + timedelta(days=3)
+            if date.today() > limite:
+                self.type_absence = 'non_justifiee'
+                self.statut_justification = 'refuse'
+                self.appliquer_penalite_si_refusee()
+                self.save()
 
 
 # --------------------------
@@ -201,11 +197,13 @@ class Conge(models.Model):
     def __str__(self):
         return f"Congé de {self.employe.nom} ({self.date_debut} → {self.date_fin})"
 
+    def jours_demandes(self):
+        return (self.date_fin - self.date_debut).days + 1
 
-def jours_demandes(self):
-    return (self.date_fin - self.date_debut).days + 1
 
-
+# NOTE: la validation du solde de congés est gérée par ValiderCongeView (source
+# unique). L'ancien override save() ci-dessous reste volontairement au niveau
+# module (inactif) pour éviter une double décrémentation du solde.
 def save(self, *args, **kwargs):
     if self.pk:  # Si mise à jour
         old = Conge.objects.get(pk=self.pk)
@@ -399,15 +397,12 @@ class Notification(models.Model):
         null=True,
         blank=True,
         on_delete=models.SET_NULL)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)
 
-
-message = models.TextField()
-created_at = models.DateTimeField(auto_now_add=True)
-is_read = models.BooleanField(default=False)
-
-
-def __str__(self):
-    return f"Notification pour {self.user.username} - {self.message[:30]}"
+    def __str__(self):
+        return f"Notification pour {self.user.email} - {self.message[:30]}"
 
 
 # --------------------------

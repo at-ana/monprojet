@@ -1,79 +1,149 @@
 import React, { useEffect, useState } from "react";
 import API from "../api";
+import {
+  Button,
+  Card,
+  Table,
+  TableSkeleton,
+  ErrorState,
+  EmptyState,
+  showToast,
+} from "../components/ui";
+import { FileTextIcon, DownloadIcon } from "lucide-react";
 
 export default function FichesPaie({ user }) {
   const [fiches, setFiches] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [erreur, setErreur] = useState("");
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchFiches = async () => {
       setLoading(true);
-      setErreur("");
+      setError(null);
       try {
-        // Le backend filtre automatiquement par user non admin
+        console.log("📥 Fetching fiches de paie from:", API.defaults.baseURL + "fiches_paie_liste/");
         const res = await API.get("fiches_paie_liste/");
+        console.log("✅ Fiches received:", res.data);
+        console.log("📊 Number of fiches:", res.data.length);
         setFiches(res.data);
       } catch (err) {
-        console.error("Erreur chargement fiches :", err);
-        setErreur("Erreur lors du chargement des fiches de paie.");
+        console.error("❌ Erreur chargement fiches :", err);
+        console.error("Error response:", err.response);
+        setError(err.response?.data?.detail || "Erreur lors du chargement des fiches de paie");
+        showToast.error("Erreur lors du chargement");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchFiches();
   }, []);
 
-  const telechargerPDF = (ficheId) => {
+  const telechargerPDF = async (ficheId) => {
     if (!ficheId) {
-      alert("Fichier non disponible.");
+      showToast.error("Fichier non disponible");
       return;
     }
-    const url = `fiches_paie/${ficheId}/pdf/`;
-    window.open(url, "_blank");
+    
+    try {
+      showToast("Génération du PDF en cours...", { icon: "⏳" });
+      
+      // Télécharger le PDF avec authentification
+      const response = await API.get(`fiches_paie/${ficheId}/pdf/`, {
+        responseType: 'blob', // Important pour recevoir un fichier binaire
+      });
+      
+      // Créer un lien de téléchargement temporaire
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `fiche_paie_${ficheId}.pdf`;
+      
+      // Déclencher le téléchargement
+      document.body.appendChild(link);
+      link.click();
+      
+      // Nettoyer
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      showToast.success("PDF téléchargé avec succès");
+    } catch (err) {
+      console.error("❌ Erreur téléchargement PDF:", err);
+      showToast.error("Erreur lors du téléchargement du PDF");
+    }
   };
 
+  const formatMois = (dateString) => {
+    return new Date(dateString).toLocaleDateString("fr-FR", {
+      year: "numeric",
+      month: "long",
+    });
+  };
+
+  const columns = [
+    {
+      key: "mois",
+      label: "Période",
+      render: (fiche) => formatMois(fiche.mois),
+    },
+    {
+      key: "salaire_brut",
+      label: "Salaire Brut",
+      render: (fiche) => `${fiche.salaire_brut?.toLocaleString()} €`,
+    },
+    {
+      key: "salaire_net",
+      label: "Salaire Net",
+      render: (fiche) => `${fiche.salaire_net?.toLocaleString()} €`,
+    },
+    {
+      key: "actions",
+      label: "Actions",
+      render: (fiche) => (
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => telechargerPDF(fiche.id)}
+          icon={<DownloadIcon size={16} />}
+        >
+          Télécharger PDF
+        </Button>
+      ),
+    },
+  ];
+
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Mes Fiches de Paie</h1>
+    <div className="space-y-6">
+      {/* En-tête */}
+      <div>
+        <h1 className="text-3xl font-bold text-secondary-900">Mes Fiches de Paie</h1>
+        <p className="text-secondary-600 mt-1">
+          Téléchargez vos fiches de paie mensuelles
+        </p>
+      </div>
 
-      {erreur && <p className="text-red-600 mb-4">{erreur}</p>}
-
-      {loading ? (
-        <p>Chargement...</p>
-      ) : fiches.length === 0 ? (
-        <p className="text-gray-600">Aucune fiche disponible.</p>
-      ) : (
-        <table className="table-auto w-full border-collapse border border-gray-300">
-          <thead>
-            <tr className="bg-gray-200">
-              <th className="border p-2">Date</th>
-              <th className="border p-2">Salaire Brut</th>
-              <th className="border p-2">Salaire Net</th>
-              <th className="border p-2">Fichier</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fiches.map((fiche) => (
-              <tr key={fiche.id} className="hover:bg-gray-100">
-                <td className="border p-2">
-                  {new Date(fiche.mois).toLocaleDateString("fr-FR", { year: "numeric", month: "long" })}
-                </td>
-                <td className="border p-2">{fiche.salaire_brut?.toLocaleString()} €</td>
-                <td className="border p-2">{fiche.salaire_net?.toLocaleString()} €</td>
-                <td className="border p-2">
-                  <button
-                    onClick={() => telechargerPDF(fiche.id)}
-                    className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
-                  >
-                    Télécharger PDF
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {/* Tableau */}
+      <Card>
+        {loading ? (
+          <TableSkeleton columns={columns.length} rows={5} />
+        ) : error ? (
+          <ErrorState
+            title="Erreur de chargement"
+            message={error}
+            onRetry={() => window.location.reload()}
+          />
+        ) : fiches.length === 0 ? (
+          <EmptyState
+            icon={<FileTextIcon size={48} />}
+            title="Aucune fiche disponible"
+            message="Vous n'avez pas encore de fiches de paie"
+          />
+        ) : (
+          <Table columns={columns} data={fiches} />
+        )}
+      </Card>
     </div>
   );
 }

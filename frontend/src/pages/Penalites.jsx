@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from "react";
 import API from "../api";
+import { AlertTriangle, Search } from "lucide-react";
+import {
+  Card,
+  Badge,
+  Button,
+  PageHeader,
+  TableSkeleton,
+  EmptyState,
+  ErrorState,
+} from "../components/ui";
 
 export default function Penalites({ user }) {
   const [penalites, setPenalites] = useState([]);
@@ -22,65 +32,94 @@ export default function Penalites({ user }) {
 
   useEffect(() => {
     chargerPenalites();
-  }, [mois, annee]);
+  }, [mois, annee]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const retardBadge = (n) =>
+    n >= 5 ? "error" : n >= 2 ? "warning" : "success";
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Pénalités pour retards</h1>
+      <PageHeader
+        icon={<AlertTriangle className="h-6 w-6" />}
+        title="Retards & pénalités"
+        subtitle="Suivi des retards par employé sur la période sélectionnée"
+      />
 
-      <div className="flex gap-4 mb-6">
-        <select
-          value={mois}
-          onChange={(e) => setMois(parseInt(e.target.value))}
-          className="border p-2 rounded"
-        >
-          {[...Array(12)].map((_, i) => (
-            <option key={i + 1} value={i + 1}>
-              {new Date(0, i).toLocaleString("fr-FR", { month: "long" })}
-            </option>
-          ))}
-        </select>
+      <Card className="mb-6">
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="min-w-[180px] flex-1">
+            <label className="mb-1.5 block text-sm font-medium text-secondary-700">Mois</label>
+            <select value={mois} onChange={(e) => setMois(parseInt(e.target.value))}>
+              {[...Array(12)].map((_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {new Date(0, i).toLocaleString("fr-FR", { month: "long" })}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="w-32">
+            <label className="mb-1.5 block text-sm font-medium text-secondary-700">Année</label>
+            <input
+              type="number"
+              value={annee}
+              onChange={(e) => setAnnee(parseInt(e.target.value))}
+              min="2000"
+            />
+          </div>
+          <Button
+            variant="primary"
+            onClick={chargerPenalites}
+            icon={<Search className="h-4 w-4" />}
+          >
+            Rechercher
+          </Button>
+        </div>
+      </Card>
 
-        <input
-          type="number"
-          value={annee}
-          onChange={(e) => setAnnee(parseInt(e.target.value))}
-          className="border p-2 rounded w-24"
-          min="2000"
-        />
-
-        <button
-          onClick={chargerPenalites}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-        >
-          Rechercher
-        </button>
-      </div>
-
-      {erreur && <p className="text-red-600 mb-4">{erreur}</p>}
-      {loading ? (
-        <p>Chargement...</p>
-      ) : (
-        <table className="table-auto w-full border-collapse border border-gray-300">
-          <thead className="bg-gray-200">
-            <tr>
-              <th className="border p-2">Nom</th>
-              <th className="border p-2">Prénom</th>
-              <th className="border p-2">Nombre de retards</th>
-            </tr>
-          </thead>
-          <tbody>
-            {penalites.map((p) => (
-              <tr key={p.id} className="hover:bg-gray-100">
-                <td className="border p-2">{p.nom}</td>
-                <td className="border p-2">{p.prenom}</td>
-                <td className="border p-2">{p.nb_retards}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <Card padding={false} className="overflow-hidden">
+        {loading ? (
+          <TableSkeleton rows={5} columns={3} />
+        ) : erreur ? (
+          <ErrorState message={erreur} onRetry={chargerPenalites} />
+        ) : penalites.length === 0 ? (
+          <EmptyState
+            title="Aucune pénalité"
+            message="Aucun retard enregistré pour cette période."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead>
+                <tr className="border-b border-secondary-200 bg-secondary-50/70">
+                  {["Nom", "Prénom", "Nombre de retards"].map((h) => (
+                    <th
+                      key={h}
+                      className="whitespace-nowrap px-6 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-secondary-500"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-secondary-100">
+                {penalites.map((p) => (
+                  <tr key={p.id} className="transition-colors hover:bg-primary-50/50">
+                    <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-secondary-900">
+                      {p.nom}
+                    </td>
+                    <td className="whitespace-nowrap px-6 py-4 text-sm text-secondary-700">{p.prenom}</td>
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <Badge variant={retardBadge(p.nb_retards)} dot>
+                        {p.nb_retards} retard{p.nb_retards > 1 ? "s" : ""}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
-
